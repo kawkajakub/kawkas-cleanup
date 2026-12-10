@@ -2,6 +2,8 @@
 
 # Kawka's Cleanup
 
+Part of Kawka's plugins: https://github.com/kawkajakub/kawkas-rules
+
 A Claude Code plugin for a **safe Windows 10/11 disk cleanup**. Claude scans the disk read-only, explains what takes
 the space, asks what you actually use, and only then removes what you approved. The cleanup script asks yes/no before
 every step, and afterwards Claude reads the log to check that nothing you need is gone.
@@ -42,6 +44,11 @@ First real run (Windows 11, 2 TB NVMe): 48 GB recovered from installers and syst
 claude plugin marketplace add kawkajakub/kawkas-rules
 claude plugin install kawkas-cleanup@kawkas-rules
 ```
+Alternatively, straight from this repository:
+```
+claude plugin marketplace add kawkajakub/kawkas-cleanup
+claude plugin install kawkas-cleanup@kawkas-cleanup
+```
 Then start a new session and ask, e.g. "clean up my disk". It also works in the Claude app when Claude can reach your
 computer's files; there you run the two scripts yourself in PowerShell.
 
@@ -67,4 +74,5 @@ restore-point decision; `test_analyze.py` checks that the analysis shows the sca
 - 1.0.1 — fixes after a code review: uninstallers run directly (never through `cmd.exe`), only from HKLM and outside
   user folders, otherwise skipped with a note to use Settings > Apps; older restore points are deleted only after a
   new one is confirmed; the analysis shows the scanning user's profile; new icon (jackdaw in a headscarf).
+  Moved to its own repository (kawkajakub/kawkas-cleanup).
 - 1.0.0 — first version: read-only scan, analysis, plan from your answers, cleanup with consent, check of the log.
