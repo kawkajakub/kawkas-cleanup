@@ -54,7 +54,7 @@ $rep.isAdmin = $isAdmin
 Write-Host "[1/9] System information..."
 $os = Get-CimInstance Win32_OperatingSystem
 $rep.system = [ordered]@{
-  os = $os.Caption; version = $os.Version; build = $os.BuildNumber
+  os = $os.Caption; version = $os.Version; build = $os.BuildNumber; userProfile = $env:USERPROFILE
   lastBoot = $os.LastBootUpTime.ToString('yyyy-MM-dd HH:mm')
   ramGB = [math]::Round($os.TotalVisibleMemorySize/1MB,1); ramFreeGB = [math]::Round($os.FreePhysicalMemory/1MB,1)
   cpu = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name

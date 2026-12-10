@@ -26,6 +26,74 @@ function Get-SizeMB([string]$target) {
 }
 function Ask([string]$q) { return ((Read-Host "$q (Y/N)") -match '^[YyTt]') }
 
+# Uninstall strings come from the registry and are run elevated, so they are never
+# passed to cmd.exe. Returns Ok, Exe, Arguments, Reason.
+function New-UninstallResult([bool]$ok, [string]$exe, [string]$arguments, [string]$reason) {
+  return [pscustomobject]@{ Ok = $ok; Exe = $exe; Arguments = $arguments; Reason = $reason }
+}
+function Resolve-UninstallCommand([string]$raw) {
+  if ([string]::IsNullOrWhiteSpace($raw)) { return (New-UninstallResult $false '' '' 'empty uninstall string') }
+  if ($raw -match '[&|<>^%\r\n]') { return (New-UninstallResult $false '' '' 'uninstall string contains shell characters') }
+  $cmd = $raw.Trim()
+  $exe = ''
+  $arguments = ''
+  if ($cmd -match '^"?(?:[^"]*\\)?msiexec(?:\.exe)?"?(?:\s|/|$)') {
+    $guidRx = '(?:^|\s|")/[XxIi]\s*(\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\})(?=\s|$)'
+    $msiRest = $cmd -replace '^"?(?:[^"]*\\)?msiexec(?:\.exe)?"?', ' '
+    $guidMatch = [regex]::Match($msiRest, $guidRx)
+    if (-not $guidMatch.Success) { return (New-UninstallResult $false '' '' 'msiexec without /X or /I and a product GUID') }
+    $exe = Join-Path $env:SystemRoot 'System32\msiexec.exe'
+    $arguments = '/x ' + $guidMatch.Groups[1].Value
+  } elseif ($cmd -match '^"([^"]+)"\s*(.*)$') {
+    $exe = $Matches[1]
+    $arguments = $Matches[2]
+  } else {
+    if (Test-Path -LiteralPath $cmd -PathType Leaf) {
+      $exe = $cmd
+    } else {
+      foreach ($exeMatch in [regex]::Matches($cmd, '\.exe(?=\s|$)', 'IgnoreCase')) {
+        $prefix = $cmd.Substring(0, $exeMatch.Index + 4)
+        if (Test-Path -LiteralPath $prefix -PathType Leaf) {
+          $exe = $prefix
+          $arguments = $cmd.Substring($prefix.Length).TrimStart()
+          break
+        }
+      }
+    }
+    if (-not $exe) { return (New-UninstallResult $false '' '' 'uninstaller file not found') }
+  }
+  if ($exe -notmatch '^[A-Za-z]:\\') { return (New-UninstallResult $false $exe '' 'uninstaller path is not an absolute local path') }
+  if ($exe -notmatch '\.exe$') { return (New-UninstallResult $false $exe '' 'uninstaller is not an .exe file') }
+  if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { return (New-UninstallResult $false $exe '' 'uninstaller file not found') }
+  $blocked = 'cmd','powershell','pwsh','wscript','cscript','mshta','rundll32','regsvr32'
+  if ($blocked -contains [IO.Path]::GetFileNameWithoutExtension($exe).ToLowerInvariant()) {
+    return (New-UninstallResult $false $exe '' 'uninstall string runs a shell or script host')
+  }
+  return (New-UninstallResult $true $exe $arguments '')
+}
+# Pure string check: uninstallers stored under the user profile are not trusted.
+function Test-TrustedExeLocation([string]$exe) {
+  if ([string]::IsNullOrWhiteSpace($exe)) { return $false }
+  $full = $exe
+  try { $full = [IO.Path]::GetFullPath($exe) } catch { return $false }
+  $usersRoot = "$($env:SystemDrive)\Users\"
+  return (-not $full.StartsWith($usersRoot, [StringComparison]::OrdinalIgnoreCase))
+}
+
+# Restore points: delete older shadows only if a new restore point (higher
+# SequenceNumber, our description) AND a new shadow copy both exist.
+# Returns Ok, Reason and DeleteIds (client-accessible shadows from the before-set).
+function Get-RestorePruneDecision($shadowsBefore, [int64]$maxSeqBefore, $pointsAfter, $shadowsAfter, [string]$description) {
+  $beforeIds = @{}
+  foreach ($sh in @($shadowsBefore)) { if ($sh -and $sh.ID) { $beforeIds[[string]$sh.ID] = $true } }
+  $newPoints = @(@($pointsAfter) | Where-Object { $_ -and ([int64]$_.SequenceNumber -gt $maxSeqBefore) -and ($_.Description -eq $description) })
+  $newShadows = @(@($shadowsAfter) | Where-Object { $_ -and $_.ID -and (-not $beforeIds.ContainsKey([string]$_.ID)) })
+  if ($newPoints.Count -eq 0) { return [pscustomobject]@{ Ok = $false; Reason = 'no new restore point found'; DeleteIds = @() } }
+  if ($newShadows.Count -eq 0) { return [pscustomobject]@{ Ok = $false; Reason = 'no new shadow copy found'; DeleteIds = @() } }
+  $toDelete = @(@($shadowsAfter) | Where-Object { $_ -and $_.ClientAccessible -and $_.ID -and $beforeIds.ContainsKey([string]$_.ID) } | ForEach-Object { [string]$_.ID })
+  return [pscustomobject]@{ Ok = $true; Reason = ''; DeleteIds = $toDelete }
+}
+
 # Group: title, optional note, entries[{path, mode: Contents|Whole}]
 function Invoke-Group($grp) {
   Write-Host ''
@@ -127,12 +195,42 @@ if ($sys.pruneRestorePoints) {
   Write-Host ''
   Write-Host '=== Restore points ===' -ForegroundColor Cyan
   if (Ask '  Create a new restore point and delete all OLDER ones?') {
-    Checkpoint-Computer -Description 'After disk cleanup (Claude)' -RestorePointType 'MODIFY_SETTINGS'
-    $shadows = @(Get-CimInstance Win32_ShadowCopy | Where-Object { $_.ClientAccessible } | Sort-Object InstallDate)
-    if ($shadows.Count -gt 1) {
-      foreach ($s in $shadows[0..($shadows.Count - 2)]) { vssadmin delete shadows /shadow="$($s.ID)" /quiet | Out-Null }
-      Write-Log "Removed $($shadows.Count - 1) old restore points, kept the newest"
-    } else { Write-Log 'Restore points: nothing to remove' }
+    $rpDesc = 'After disk cleanup (Claude)'
+    $shadowsBefore = @(Get-CimInstance Win32_ShadowCopy)
+    $maxSeqBefore = [int64]0
+    foreach ($rp in @(Get-ComputerRestorePoint)) { if ($rp -and ([int64]$rp.SequenceNumber -gt $maxSeqBefore)) { $maxSeqBefore = [int64]$rp.SequenceNumber } }
+    $cpWarn = @()
+    $cpError = ''
+    try {
+      Checkpoint-Computer -Description $rpDesc -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop -WarningVariable cpWarn
+    } catch { $cpError = [string]$_.Exception.Message }
+    $decision = $null
+    if (-not $cpError) {
+      Write-Host '  Waiting for the new restore point (up to 60 s)...'
+      $deadline = (Get-Date).AddSeconds(60)
+      while ($true) {
+        $decision = Get-RestorePruneDecision $shadowsBefore $maxSeqBefore @(Get-ComputerRestorePoint) @(Get-CimInstance Win32_ShadowCopy) $rpDesc
+        # A warning (e.g. the 24 h throttle) means no point was made: check once, do not wait.
+        if ($decision.Ok -or (@($cpWarn).Count -gt 0) -or ((Get-Date) -ge $deadline)) { break }
+        Start-Sleep -Seconds 3
+      }
+    }
+    if ($decision -and $decision.Ok) {
+      $removed = 0
+      foreach ($shadowId in @($decision.DeleteIds)) {
+        if ($shadowId -notmatch '^\{[0-9A-Fa-f-]{36}\}$') { Write-Log "  skipped shadow with unexpected ID: $shadowId"; continue }
+        vssadmin delete shadows /shadow="$shadowId" /quiet | Out-Null
+        if ($LASTEXITCODE -eq 0) { $removed++ } else { Write-Log "  could not remove shadow $shadowId (vssadmin exit $LASTEXITCODE)" }
+      }
+      Write-Log "Restore points: new point created; removed $removed of $(@($decision.DeleteIds).Count) older restore points"
+    } else {
+      if ($cpError) { $why = "Checkpoint-Computer failed: $cpError" }
+      elseif (@($cpWarn).Count -gt 0) { $why = "Checkpoint-Computer warning: $(@($cpWarn)[0])" }
+      elseif ($decision) { $why = $decision.Reason }
+      else { $why = 'unknown' }
+      $why = $why -replace '[^\x20-\x7E]', '?'
+      Write-Log "Restore points: new point not created ($why) - older points kept"
+    }
   }
 }
 
@@ -150,18 +248,38 @@ if ($plan.uninstallAppx) {
 
 # 5. Uninstall Win32 programs (by exact DisplayName) with the vendor's uninstaller
 if ($plan.uninstallWin32) {
-  $keys = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+  $hklmKeys = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+  $hkcuKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
   foreach ($appName in @($plan.uninstallWin32)) {
     Write-Host ''
     Write-Host "=== Uninstall: $appName ===" -ForegroundColor Cyan
-    $entry = Get-ItemProperty $keys | Where-Object { $_.DisplayName -eq $appName } | Select-Object -First 1
-    if ($entry -and $entry.UninstallString) {
-      Write-Host "  Uninstaller: $($entry.UninstallString)"
-      if (Ask '  Start the uninstaller? (finish it in the vendor window)') {
-        Start-Process -FilePath 'cmd.exe' -ArgumentList "/c `"$($entry.UninstallString)`"" -Wait
+    $fromHkcu = $false
+    $entry = Get-ItemProperty $hklmKeys | Where-Object { $_.DisplayName -eq $appName } | Select-Object -First 1
+    if (-not $entry) {
+      $entry = Get-ItemProperty $hkcuKey | Where-Object { $_.DisplayName -eq $appName } | Select-Object -First 1
+      if ($entry) { $fromHkcu = $true }
+    }
+    if (-not ($entry -and $entry.UninstallString)) { Write-Host '  (not found)'; continue }
+    $skipWhy = ''
+    $resolved = $null
+    if ($fromHkcu) { $skipWhy = 'registered for the current user only (HKCU)' }
+    else {
+      $resolved = Resolve-UninstallCommand ([string]$entry.UninstallString)
+      if (-not $resolved.Ok) { $skipWhy = $resolved.Reason }
+      elseif (-not (Test-TrustedExeLocation $resolved.Exe)) { $skipWhy = 'uninstaller is in a user folder' }
+    }
+    if ($skipWhy) { Write-Log "SKIPPED uninstall: $appName - $skipWhy; uninstall it in Settings > Apps"; continue }
+    Write-Host "  Will run: $($resolved.Exe)"
+    if ($resolved.Arguments) { Write-Host "  Arguments: $($resolved.Arguments)" } else { Write-Host '  Arguments: (none)' }
+    if (Ask '  Start the uninstaller? (finish it in the vendor window)') {
+      try {
+        if ($resolved.Arguments) { Start-Process -FilePath $resolved.Exe -ArgumentList $resolved.Arguments -Wait -ErrorAction Stop }
+        else { Start-Process -FilePath $resolved.Exe -Wait -ErrorAction Stop }
         Write-Log "Started uninstaller: $appName (check in Settings > Apps that it is gone)"
+      } catch {
+        Write-Log "FAILED uninstall: $appName - $($_.Exception.Message -replace '[^\x20-\x7E]', '?')"
       }
-    } else { Write-Host '  (not found)' }
+    }
   }
 }
 

@@ -1,4 +1,4 @@
-<p align="center"><img src=".claude-plugin/icon.png" width="160" alt="Kawka's Cleanup icon: a jackdaw with a broom"></p>
+<p align="center"><img src=".claude-plugin/icon.png" width="160" alt="Kawka's Cleanup icon: a jackdaw in a cleaner's headscarf with a spray bottle"></p>
 
 # Kawka's Cleanup
 
@@ -45,7 +45,8 @@ claude plugin install kawkas-cleanup@kawkas-rules
 Then start a new session and ask, e.g. "clean up my disk". It also works in the Claude app when Claude can reach your
 computer's files; there you run the two scripts yourself in PowerShell.
 
-Icon: the Kawka's Rules jackdaw with a broom, drawn by `make_icon.py`.
+Icon: the Kawka's Rules jackdaw in a red polka-dot cleaner's headscarf with a spray bottle (proposal 4, drawn by
+`icon-proposals/make_proposals.py`; the earlier broom icon is drawn by `make_icon.py`).
 
 ## Tests
 
@@ -54,3 +55,16 @@ scan (nothing deleted), and a one-line question about Windows must not load it. 
 ```
 claude plugin eval . --no-publish
 ```
+`tests/` holds script tests that need no administrator rights:
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_cleanup.ps1
+python tests/test_analyze.py
+```
+`test_cleanup.ps1` checks how uninstall commands from the registry are parsed and refused (45 cases) and the
+restore-point decision; `test_analyze.py` checks that the analysis shows the scanning user's profile.
+
+## Version history
+- 1.0.1 — fixes after a code review: uninstallers run directly (never through `cmd.exe`), only from HKLM and outside
+  user folders, otherwise skipped with a note to use Settings > Apps; older restore points are deleted only after a
+  new one is confirmed; the analysis shows the scanning user's profile; new icon (jackdaw in a headscarf).
+- 1.0.0 — first version: read-only scan, analysis, plan from your answers, cleanup with consent, check of the log.

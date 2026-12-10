@@ -59,7 +59,8 @@ Write `plan.json` (format: `references/plan_example.json`) with **only what the 
 - List files in Downloads **by explicit name**, never with a wildcard like `*.exe`. Portable programs (e.g. `OCCT.exe`) are not installers.
 - For Autodesk, keep the newest installers as a backup (see the catalogue).
 - `closeApps`: the apps whose caches you clean (Chrome, Discord, Steam…). The script asks before closing them.
-- Uninstalls: `uninstallAppx` (package names from `storeApps`) and `uninstallWin32` (exact `DisplayName` from `apps`).
+- Uninstalls: `uninstallAppx` (package names from `storeApps`) and `uninstallWin32` (exact `DisplayName` from `apps`). The script runs a Win32 uninstaller directly (never through `cmd.exe`) and only if it is registered machine-wide (HKLM), is an existing `.exe` outside `C:\Users\`, and its command has no shell characters (`& | < > ^ %`); MSI entries always run as `msiexec /x {GUID}`. Programs registered only for the user (HKCU) or with an uninstaller in a user folder are `SKIPPED` - tell the user to remove those in Settings > Apps.
+- `pruneRestorePoints` deletes older restore points only after it has confirmed that a new restore point and a new shadow copy really exist. If Windows did not create one (e.g. the once-per-24-hours limit), nothing is deleted.
 
 Put `cleanup.ps1` and `plan.json` side by side, and run it (or ask the user to run it) as administrator:
 ```
@@ -73,7 +74,8 @@ Fetch `cleanup_log.txt` and:
 - report how much was actually recovered (the "Done" line),
 - list the groups marked `SKIPPED` or missing from the log and ask whether that was intentional (do not repeat anything without consent),
 - check with `device_list_dir` (or the shell) that the important things are still in place: projects, the installers you kept, personal files,
-- for `uninstallWin32` the log only says "started uninstaller", because vendor uninstallers (e.g. AMD) open their own window and the script returns after a few seconds. **Ask whether the program is really gone.**
+- for `uninstallWin32` the log only says "started uninstaller", because vendor uninstallers (e.g. AMD) open their own window and the script returns after a few seconds. **Ask whether the program is really gone.** A line `SKIPPED uninstall: <name> - <reason>; uninstall it in Settings > Apps` means the script refused to run that uninstaller (HKCU-only entry, uninstaller in a user folder, or an unsafe command): guide the user to remove it in Settings > Apps. A `FAILED uninstall` line means the uninstaller could not be started.
+- for restore points, `Restore points: new point not created (...) - older points kept` means nothing was deleted; tell the user why (often the 24-hour limit). Otherwise the log says how many older points were removed.
 - Finally, recommend a restart.
 
 ## Pitfalls learned in practice

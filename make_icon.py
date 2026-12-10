@@ -5,6 +5,9 @@ Usage: python make_icon.py .claude-plugin/icon.png
 import sys
 from PIL import Image, ImageDraw
 
+if len(sys.argv) < 2:
+    print(__doc__)
+    sys.exit(1)
 OUT = sys.argv[1]
 S, F = 4096, 1024
 def u(v): return int(v * S / 100)

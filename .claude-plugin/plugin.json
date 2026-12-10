@@ -1,7 +1,9 @@
 {
   "name": "kawkas-cleanup",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Kawka's Cleanup for Claude Code: a safe Windows 10/11 disk cleanup. A read-only scan, an analysis, a plan built from your answers, cleanup with a yes/no at every step, and a check of the log afterwards.",
-  "author": { "name": "Kawka" },
+  "author": {
+    "name": "Kawka"
+  },
   "license": "MIT"
 }

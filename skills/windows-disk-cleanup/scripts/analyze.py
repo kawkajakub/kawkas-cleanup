@@ -46,8 +46,8 @@ def main():
         for d in kids(root, 1000):
             print(f"{d['mb']:>9} MB  {d['p']}")
 
-    prof = None
-    for d in dirs:
+    prof = ((r.get('system') or {}).get('userProfile') or '').rstrip('\\') or None
+    for d in ([] if prof else dirs):
         m = re.match(r'^[A-Z]:\\Users\\([^\\]+)$', d['p'], re.I)
         if m and m.group(1).lower() not in ('public', 'default'):
             prof = d['p']
