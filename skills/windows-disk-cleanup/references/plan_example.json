@@ -1,0 +1,156 @@
+{
+ "_about": "Example plan from a real session (Windows 11, gaming + Autodesk + Laravel Herd). Claude writes a new plan from the report and the user's answers. Paths may use %VARIABLES%. mode: Contents = empty the folder, Whole = delete the file/folder itself.",
+ "closeApps": [
+  "chrome",
+  "Discord",
+  "Spotify",
+  "CapCut",
+  "ms-teams",
+  "steam",
+  "steamwebhelper",
+  "Notion",
+  "Herd",
+  "OP.GG"
+ ],
+ "groups": [
+  {
+   "title": "A. Caches and junk (they come back by themselves)",
+   "entries": [
+    {
+     "path": "%TEMP%",
+     "mode": "Contents"
+    },
+    {
+     "path": "C:\\Windows\\Temp",
+     "mode": "Contents"
+    },
+    {
+     "path": "C:\\Windows\\LiveKernelReports",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\CrashDumps",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\D3DSCache",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\SquirrelTemp",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\CapCut\\User Data\\Cache",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Cache",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Code Cache",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\GPUCache",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Service Worker\\CacheStorage",
+     "mode": "Contents"
+    },
+    {
+     "path": "%APPDATA%\\discord\\Cache",
+     "mode": "Contents"
+    },
+    {
+     "path": "%APPDATA%\\discord\\Code Cache",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\Spotify\\Data",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\Steam\\htmlcache",
+     "mode": "Contents"
+    },
+    {
+     "path": "C:\\ProgramData\\NVIDIA Corporation\\NVIDIA App\\UpdateFramework\\ota-artifacts",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\notion-updater",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\herd-updater",
+     "mode": "Contents"
+    }
+   ]
+  },
+  {
+   "title": "B. Installers and extracted packages",
+   "note": "The newest Autodesk installers in Downloads stay as a backup.",
+   "entries": [
+    {
+     "path": "C:\\Autodesk\\WI",
+     "mode": "Whole"
+    },
+    {
+     "path": "%USERPROFILE%\\Downloads\\Autodesk\\Inventor Professional 2026 - (PL)",
+     "mode": "Whole"
+    },
+    {
+     "path": "%USERPROFILE%\\Downloads\\Herd-2.2.0-setup.exe",
+     "mode": "Whole"
+    },
+    {
+     "path": "%USERPROFILE%\\Downloads\\GCC_26.08.03.01.zip",
+     "mode": "Whole"
+    }
+   ]
+  },
+  {
+   "title": "D. NVIDIA shader cache (close games first)",
+   "note": "Games may stutter for the first few runs after clearing. Then set a limit in the NVIDIA App.",
+   "entries": [
+    {
+     "path": "%LOCALAPPDATA%\\NVIDIA\\DXCache",
+     "mode": "Contents"
+    },
+    {
+     "path": "%LOCALAPPDATA%\\NVIDIA\\GLCache",
+     "mode": "Contents"
+    },
+    {
+     "path": "%USERPROFILE%\\AppData\\LocalLow\\NVIDIA\\PerDriverVersion\\DXCache",
+     "mode": "Contents"
+    }
+   ]
+  }
+ ],
+ "dedupeDownloads": true,
+ "system": {
+  "cleanmgr": true,
+  "dism": true,
+  "hibernateOff": true,
+  "pruneRestorePoints": true
+ },
+ "uninstallAppx": [
+  "Microsoft.SkypeApp",
+  "Microsoft.MixedReality.Portal",
+  "Microsoft.Print3D",
+  "Microsoft.Microsoft3DViewer",
+  "MicrosoftTeams",
+  "7EE7776C.LinkedInforWindows"
+ ],
+ "uninstallWin32": [
+  "AMD Software"
+ ]
+}
