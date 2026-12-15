@@ -3,6 +3,7 @@
 
 Usage: python3 analyze.py /path/to/report.json [--min-mb 300]
 The report has a BOM (Out-File -Encoding UTF8), so it is read as utf-8-sig.
+No Python? summary.ps1 prints the same summary; change both files together.
 """
 import json
 import re
@@ -17,6 +18,8 @@ def depth(p):
 
 
 def main():
+    # File names may hold characters that the Windows code page does not have.
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     if len(sys.argv) < 2:
         print(__doc__)
         sys.exit(1)
@@ -39,6 +42,14 @@ def main():
     print(json.dumps(r.get('system', {}), ensure_ascii=False))
     print('Drives:', r.get('drives'))
     print('Physical:', r.get('physicalDisks'))
+    users = r.get('users') or {}
+    if users:
+        print('Desktop user:', ', '.join(f"{u['name']} ({u['profile']})" for u in users.get('desktopUsers') or []) or 'unknown')
+        if not users.get('sameUser'):
+            print(f"WARNING: the scan ran as {users.get('scanRunBy')}, not as the desktop user. cleanup.ps1 will refuse to run like this.")
+    folders = r.get('folders') or {}
+    if folders.get('downloadsSynced'):
+        print(f"WARNING: Downloads ({folders.get('downloads')}) is synchronised with a cloud. Nothing in it can be removed by cleanup.ps1.")
 
     for drv in r.get('drives', []):
         root = drv['drive'] + '\\'
@@ -86,7 +97,7 @@ def main():
         section('Downloads: other files >= 100 MB (personal - suggest moving, never deleting)')
         for x in sorted([x for x in dl if not x['dir'] and x['mb'] >= 100 and not x['name'].lower().endswith(INSTALLER_EXT + ARCHIVE_EXT)], key=lambda x: -x['mb']):
             print(f"{x['mb']:>8} MB {x['modified']}  {x['name']}")
-        print(f"Downloads total: {sum(x['mb'] for x in dl) / 1024:.1f} GB, items: {len(dl)}")
+        print(f"Downloads total: {sum(x['mb'] for x in dl) / 1024:.1f} GB, items: {len(dl)}, online only: {sum(1 for x in dl if x.get('online'))}")
 
     section('Steam games')
     seen = set()
@@ -108,7 +119,7 @@ def main():
 
     section('Startup items (enabled?)')
     for s in r.get('startup', []):
-        print(f"{'YES' if s['enabled'] else 'no':3} | {s['name']} | {s['cmd'][:100]}")
+        print(f"{'YES' if s['enabled'] else 'no':3} | {s['name']} | {(s['cmd'] or '')[:100]}")
     section('Scheduled tasks outside Microsoft')
     for t in r.get('tasks', []):
         print(f"{t['state']:8} | {t['path']}{t['name']} | {(t['exe'] or '')[:80]}")

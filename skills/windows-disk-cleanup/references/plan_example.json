@@ -1,5 +1,5 @@
 {
- "_about": "Example plan from a real session (Windows 11, gaming + Autodesk + Laravel Herd). Claude writes a new plan from the report and the user's answers. Paths may use %VARIABLES%. mode: Contents = empty the folder, Whole = delete the file/folder itself.",
+ "_about": "Example plan from a real session (Windows 11, gaming + Autodesk + Laravel Herd). Claude writes a new plan from the report and the user's answers. Paths may use %VARIABLES%. mode: Contents = empty the folder, Whole = delete the file/folder itself. olderThanDays (optional): only items in which every file and folder is older; Temp folders always use at least 2.",
  "closeApps": [
   "chrome",
   "Discord",
@@ -18,11 +18,13 @@
    "entries": [
     {
      "path": "%TEMP%",
-     "mode": "Contents"
+     "mode": "Contents",
+     "olderThanDays": 2
     },
     {
      "path": "C:\\Windows\\Temp",
-     "mode": "Contents"
+     "mode": "Contents",
+     "olderThanDays": 2
     },
     {
      "path": "C:\\Windows\\LiveKernelReports",
