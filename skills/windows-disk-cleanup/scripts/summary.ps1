@@ -64,7 +64,7 @@ if ($dl.Count -gt 0) {
 
 Show-Section 'Steam games'
 $seen = @{}
-foreach ($g in @($rep.steamGames | Where-Object { $_ })) { if (-not $seen[$g.name]) { $seen[$g.name] = $true; '{0,6} GB  last played: {1}  {2}' -f $g.gb, $g.lastPlayed, $g.name } }
+foreach ($g in @($rep.steamGames | Where-Object { $_ })) { $key = [string]$g.name; if (-not $seen[$key]) { $seen[$key] = $true; '{0,6} GB  last played: {1}  {2}' -f $g.gb, $g.lastPlayed, $g.name } }
 if ($rep.epicGames) { Show-Section 'Epic games'; foreach ($g in $rep.epicGames) { '{0,6} GB  {1}' -f $g.gb, $g.name } }
 
 Show-Section 'Programs (MB | install date | name | publisher)'

@@ -80,6 +80,9 @@ try {
   Report-Case 'location: lower-case users untrusted' (-not (Test-TrustedExeLocation "$($sd.ToLower())\users\someone\x.exe")) ''
   Report-Case 'location: .. into Users untrusted' (-not (Test-TrustedExeLocation "$sd\Program Files\..\Users\someone\x.exe")) ''
   Report-Case 'location: temp test folder untrusted' (-not (Test-TrustedExeLocation $fakeExe)) "(temp is $tmpRoot)"
+  Report-Case 'location: profile on another drive untrusted' (-not (Test-TrustedExeLocation 'D:\Users\Ann\AppData\Local\App\unins.exe' @("$sd\Users", 'D:\Users'))) ''
+  Report-Case 'location: another drive outside the profiles trusted' (Test-TrustedExeLocation 'D:\Apps\App\unins.exe' @("$sd\Users", 'D:\Users')) ''
+  Report-Case 'location: the script passes the real profile folders' ($ast.Extent.Text.Contains('Test-TrustedExeLocation $resolved.Exe $guard.UsersRoots')) ''
   Report-Case 'location: empty untrusted'        (-not (Test-TrustedExeLocation '')) ''
 
   # --- restore-point decision ---
@@ -648,13 +651,15 @@ function Test-Guard([string]$name, [string]$path, [string]$mode, [bool]$expectOk
     users = @{ scanRunBy = 'PC\Admin'; sameUser = $false; desktopUsers = @(@{ name = 'PC\Bob'; profile = 'C:\Users\Bob' }) }; folders = @{ downloads = 'C:\D'; downloadsSynced = $true }
     dirs = @(@{ p = 'C:\Users'; mb = 9000 }, @{ p = 'C:\Users\Bob\Videos'; mb = 400 }, @{ p = 'C:\Users\Alice\Music'; mb = 800 })
     downloads = @(@{ name = 'setup.exe'; dir = $false; mb = 2048; modified = '2026-01-01'; online = $false }, @{ name = 'old.zip'; dir = $false; mb = 10; modified = '2026-01-01'; online = $true })
+    steamGames = @(@{ name = $null; gb = 2; lastPlayed = 'never/unknown' }, @{ name = 'Second game'; gb = 1; lastPlayed = '2026-01-01' })
+    apps = @(@{ name = 'App after Steam'; mb = 1 })
   }
   $reportFile = "$tmpRoot\report.json"
   $report | ConvertTo-Json -Depth 6 -Compress | Out-File -FilePath $reportFile -Encoding UTF8
   $summaryFile = Join-Path $PSScriptRoot '..\skills\windows-disk-cleanup\scripts\summary.ps1'
   $text = (& powershell -NoProfile -ExecutionPolicy Bypass -File $summaryFile $reportFile) -join "`n"
   Report-Case 'summary.ps1: exit code 0' ($LASTEXITCODE -eq 0) "$LASTEXITCODE"
-  foreach ($part in '## C:\Users\Bob', '400 MB  Videos', '9000 MB  C:\Users', 'ran as PC\Admin', 'synchronised with a cloud', 'setup.exe', 'old.zip', 'items: 2, online only: 1', '## Steam games') { Report-Case "summary.ps1: shows [$part]" ($text.Contains($part)) '' }
+  foreach ($part in '## C:\Users\Bob', '400 MB  Videos', '9000 MB  C:\Users', 'ran as PC\Admin', 'synchronised with a cloud', 'setup.exe', 'old.zip', 'items: 2, online only: 1', '## Steam games', 'Second game', 'App after Steam') { Report-Case "summary.ps1: shows [$part]" ($text.Contains($part)) '' }
   Report-Case 'summary.ps1: not another user' (-not $text.Contains('Alice')) ''
 }
 finally {

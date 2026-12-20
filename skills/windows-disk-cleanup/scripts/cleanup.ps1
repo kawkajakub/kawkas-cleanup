@@ -527,13 +527,14 @@ function Resolve-UninstallCommand([string]$raw) {
   }
   return (New-UninstallResult $true $exe $arguments '')
 }
-# Pure string check: uninstallers stored under the user profile are not trusted.
-function Test-TrustedExeLocation([string]$exe) {
+# Pure string check: uninstallers stored under a user profile are not trusted. $usersRoots: where the
+# profiles really are (they may be on another drive); <system drive>\Users always counts.
+function Test-TrustedExeLocation([string]$exe, [string[]]$usersRoots = @()) {
   if ([string]::IsNullOrWhiteSpace($exe)) { return $false }
   $full = $exe
   try { $full = [IO.Path]::GetFullPath($exe) } catch { return $false }
-  $usersRoot = "$($env:SystemDrive)\Users\"
-  return (-not $full.StartsWith($usersRoot, [StringComparison]::OrdinalIgnoreCase))
+  foreach ($usersRoot in @("$($env:SystemDrive)\Users") + @($usersRoots)) { if (Test-InsidePath $full $usersRoot) { return $false } }
+  return $true
 }
 
 # Restore points: shadow copies of the system volume only (other drives may hold backups).
@@ -798,7 +799,7 @@ if ($plan.uninstallWin32) {
     else {
       $resolved = Resolve-UninstallCommand ([string]$entry.UninstallString)
       if (-not $resolved.Ok) { $skipWhy = $resolved.Reason }
-      elseif (-not (Test-TrustedExeLocation $resolved.Exe)) { $skipWhy = 'uninstaller is in a user folder' }
+      elseif (-not (Test-TrustedExeLocation $resolved.Exe $guard.UsersRoots)) { $skipWhy = 'uninstaller is in a user folder' }
     }
     if ($skipWhy) { Write-Log "SKIPPED uninstall: $appName - $skipWhy; uninstall it in Settings > Apps"; continue }
     Write-Host "  Will run: $($resolved.Exe)"

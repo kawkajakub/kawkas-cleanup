@@ -91,6 +91,8 @@ user checks, moved and synchronised folders from a made-up registry, uninstall c
 `test_analyze.py` checks that the analysis shows the right profile, its warnings and file names in any alphabet.
 
 ## Version history
+- 1.1.1 (20.12.2026) — fixes after a review: `summary.ps1` no longer stops at a Steam game without a name; an uninstaller kept
+  in a user profile on another drive is not trusted. The tests run on GitHub after every push.
 - 1.1.0 (15.12.2026) — safety: `cleanup.ps1` cleans only a short list of known places and refuses everything else (personal
   folders, OneDrive, projects, other users, Windows, Program Files, odd paths); it never follows junctions or symbolic
   links; Temp only by age (2 days or more) and never `%TEMP%\claude`; only a clear yes counts; it stops when it cannot
