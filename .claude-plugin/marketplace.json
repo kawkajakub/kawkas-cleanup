@@ -4,14 +4,14 @@
     "name": "Kawka"
   },
   "metadata": {
-    "description": "Kawka's Cleanup: a safe Windows 10/11 disk cleanup plugin for Claude Code."
+    "description": "Kawka's Cleanup: a safe disk cleanup plugin for Claude Code, for Windows 10/11 and Macs."
   },
   "plugins": [
     {
       "name": "kawkas-cleanup",
       "source": "./",
-      "description": "Kawka's Cleanup for Claude Code: a safe Windows 10/11 disk cleanup. A read-only scan, an analysis, a plan built from your answers, cleanup with a yes/no at every step, and a check of the log afterwards.",
-      "version": "1.1.1",
+      "description": "Kawka's Cleanup for Claude Code: a safe disk cleanup for Windows 10/11 and Macs (macOS 15 or newer). A read-only scan, an analysis, a plan built from your answers, cleanup with a yes/no at every step, and a check of the log afterwards.",
+      "version": "1.2.0",
       "category": "skill"
     }
   ]
