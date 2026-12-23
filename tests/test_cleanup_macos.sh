@@ -200,6 +200,8 @@ refused 'a file called MobileSync in another folder' "$SUPPORT_FILES" Contents '
 put "$IPHONE/MobileSync.framework/MobileSync/Backup/x"
 refused 'a folder called MobileSync in a framework' "$SUPPORT_FILES" Contents 'contains a backup'
 /bin/mv "$IPHONE/MobileSync.framework" "$ROOT/framework-used"
+put "$DL/archive/MobileSync.framework/MobileSync"
+refused 'the same program file outside Xcode' "$DL/archive" Whole 'contains a backup'; /bin/mv "$DL/archive" "$ROOT/archive-used"
 put "$DL/MobileSync"; refused 'a file called MobileSync in Downloads' "$DL/MobileSync" Whole 'a backup'; /bin/mv "$DL/MobileSync" "$ROOT/mobilesync-used"
 refused 'Logs, Whole' "$LIB/Logs" Whole 'main folder'
 refused 'DerivedData, Whole' "$LIB/Developer/Xcode/DerivedData" Whole 'mode Contents'

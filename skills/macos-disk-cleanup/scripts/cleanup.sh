@@ -288,13 +288,14 @@ protected_name() {
   esac
 }
 # The same names for find. Inside node_modules a name like claude-code is a public package, not the user's data.
-# MobileSync is the folder with iPhone backups. Only the program file of iOS with this name (in the iOS DeviceSupport of Xcode) does not count.
+# MobileSync is the folder with iPhone backups. Only the program file of iOS with this name does not count, and only in
+# ~/Library/Developer/Xcode/iOS DeviceSupport (also watchOS, tvOS, visionOS).
 typeset -ga KEEP_EXPR=(
   -flags +dataless -o -iname .git -o -iname .ssh -o -iname .gnupg
   -o -iname '*.photoslibrary' -o -iname '*.photolibrary' -o -iname '*.migratedphotolibrary' -o -iname '*.aplibrary'
   -o -iname '*.fcpbundle' -o -iname '*.imovielibrary' -o -iname '*.tvlibrary' -o -iname '*.musiclibrary' -o -iname '*.logicx' -o -iname '*.band'
   -o -iname '*.sparsebundle' -o -iname '*.backupbundle'
-  -o -iname mobilesync ! '(' -type f -ipath '*/mobilesync.framework/mobilesync' ')'
+  -o -iname mobilesync ! '(' -type f -ipath '*/library/developer/xcode/* devicesupport/*/mobilesync.framework/mobilesync' ')'
   -o -type d ! -ipath '*/node_modules/*' '('
     -iname 'claude*' -o -iname '.claude*' -o -iname 'anthropic*' -o -iname '.anthropic*' -o -iname 'com.anthropic.*'
     -o -iname onedrive -o -iname 'onedrive[ -]*' -o -iname dropbox -o -iname 'dropbox (*' -o -iname 'google drive' -o -iname 'googledrive-*'
