@@ -190,8 +190,10 @@ for p in 'Library/Caches/Google/Chrome/Default/Cache' 'Library/Application Suppo
 SUPPORT_FILES="$LIB/Developer/Xcode/iOS DeviceSupport" IPHONE="$LIB/Developer/Xcode/iOS DeviceSupport/iPhone15,5 27.3 (24C69)"
 put "$IPHONE/Symbols/PrivateFrameworks/MobileSync.framework/MobileSync" "$IPHONE/Info.plist"
 allowed 'iPhone files of Xcode with a file called MobileSync' "$SUPPORT_FILES" Contents
+allowed 'the iPhone files of one iOS version' "$IPHONE" Whole
 put "$IPHONE/deep/MobileSync/Backup/x"
 refused 'a folder called MobileSync deep inside' "$SUPPORT_FILES" Contents 'contains a backup'
+refused 'a folder called MobileSync inside one iOS version' "$IPHONE" Whole 'contains a backup'
 /bin/mv "$IPHONE/deep/MobileSync" "$OUT/MobileSync"; ln -s "$OUT/MobileSync" "$IPHONE/deep/mobilesync"
 refused 'a link called MobileSync deep inside' "$SUPPORT_FILES" Contents 'contains a backup'
 /bin/rm "$IPHONE/deep/mobilesync"; put "$IPHONE/deep/MobileSync"

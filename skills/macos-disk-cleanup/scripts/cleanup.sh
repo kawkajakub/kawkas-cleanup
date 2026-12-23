@@ -385,7 +385,7 @@ inside_reason() {
   local -a except
   # MobileSync is the folder with iPhone backups, but iOS also has a program file with this name. Xcode copies it from the iPhone.
   fold "$1"
-  if [[ "$REPLY" == "$G_HOME_F/library/developer/xcode/"(ios|watchos|tvos|visionos)" devicesupport" ]]; then
+  if [[ "$REPLY" == "$G_HOME_F/library/developer/xcode/"(ios|watchos|tvos|visionos)" devicesupport"(|/*) ]]; then
     except=(! '(' -type f -ipath '*/mobilesync.framework/mobilesync' ')')
   fi
   found=$(/usr/bin/find -x "$1" '(' "$KEEP_EXPR[@]" ')' "$except[@]" -print -quit 2>/dev/null); rc=$?
