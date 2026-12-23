@@ -137,6 +137,8 @@ folder. It covers the path guard, links, odd file names, open files, running app
 step. Deleting snapshots or simulators and moving an app to the Trash have not been tried for real yet.
 
 ## Version history
+- 1.2.1 (23.12.2026) — fix: the Mac cleanup refused the iPhone files of Xcode (`iOS DeviceSupport`, often several GB), because
+  it took a system file called `MobileSync` for a backup. The folder with iPhone backups is still protected.
 - 1.2.0 (23.12.2026) — new skill `macos-disk-cleanup` for Macs with macOS 15 or newer: `scan.sh`, `cleanup.sh`, their own
   catalogue and tests. On GitHub the macOS tests are started by hand. The Windows skill has not changed.
 - 1.1.1 (20.12.2026) — fixes after a review: `summary.ps1` no longer stops at a Steam game without a name; an uninstaller kept
