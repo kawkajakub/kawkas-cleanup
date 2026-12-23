@@ -288,14 +288,11 @@ protected_name() {
   esac
 }
 # The same names for find. Inside node_modules a name like claude-code is a public package, not the user's data.
-# MobileSync is the folder with iPhone backups. Only the program file of iOS with this name does not count, and only in
-# ~/Library/Developer/Xcode/iOS DeviceSupport (also watchOS, tvOS, visionOS).
 typeset -ga KEEP_EXPR=(
   -flags +dataless -o -iname .git -o -iname .ssh -o -iname .gnupg
   -o -iname '*.photoslibrary' -o -iname '*.photolibrary' -o -iname '*.migratedphotolibrary' -o -iname '*.aplibrary'
   -o -iname '*.fcpbundle' -o -iname '*.imovielibrary' -o -iname '*.tvlibrary' -o -iname '*.musiclibrary' -o -iname '*.logicx' -o -iname '*.band'
-  -o -iname '*.sparsebundle' -o -iname '*.backupbundle'
-  -o -iname mobilesync ! '(' -type f -ipath '*/library/developer/xcode/* devicesupport/*/mobilesync.framework/mobilesync' ')'
+  -o -iname '*.sparsebundle' -o -iname '*.backupbundle' -o -iname mobilesync
   -o -type d ! -ipath '*/node_modules/*' '('
     -iname 'claude*' -o -iname '.claude*' -o -iname 'anthropic*' -o -iname '.anthropic*' -o -iname 'com.anthropic.*'
     -o -iname onedrive -o -iname 'onedrive[ -]*' -o -iname dropbox -o -iname 'dropbox (*' -o -iname 'google drive' -o -iname 'googledrive-*'
@@ -385,7 +382,13 @@ not_allowed_reason() {
 # Looks for something inside that must be kept, or that cannot be read. Sets REPLY to the reason or ''.
 inside_reason() {
   local found rc
-  found=$(/usr/bin/find -x "$1" '(' "$KEEP_EXPR[@]" ')' -print -quit 2>/dev/null); rc=$?
+  local -a except
+  # MobileSync is the folder with iPhone backups, but iOS also has a program file with this name. Xcode copies it from the iPhone.
+  fold "$1"
+  if [[ "$REPLY" == "$G_HOME_F/library/developer/xcode/"(ios|watchos|tvos|visionos)" devicesupport" ]]; then
+    except=(! '(' -type f -ipath '*/mobilesync.framework/mobilesync' ')')
+  fi
+  found=$(/usr/bin/find -x "$1" '(' "$KEEP_EXPR[@]" ')' "$except[@]" -print -quit 2>/dev/null); rc=$?
   REPLY=''
   if [[ -n "$found" ]]; then
     found=${found%%$'\n'*}
