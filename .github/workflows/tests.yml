@@ -32,19 +32,3 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_cleanup.ps1
       - name: Run the Python analysis tests
         run: python tests/test_analyze.py
-
-  tests-macos:
-    name: Script tests on ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-26]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    steps:
-      - name: Download the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Run the macOS cleanup tests
-        run: /bin/zsh -f tests/test_cleanup_macos.sh

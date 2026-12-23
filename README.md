@@ -123,6 +123,10 @@ On a Mac:
 ```
 /bin/zsh -f tests/test_cleanup_macos.sh
 ```
+
+On GitHub the Windows tests run after every push. The macOS tests are started by hand (Actions > Tests on macOS > Run
+workflow), because GitHub often has no free Mac. Run them on a Mac before every release.
+
 `test_cleanup.ps1` (over 550 checks) loads only the functions of the scripts and never runs them. It tries to get
 protected paths past the guard, deletes a made-up folder tree with junctions, read-only and locked files inside one
 random folder in `%TEMP%`, and checks Temp by age, the questions, duplicates, the restore-point decision, the session and
@@ -134,7 +138,7 @@ step. Deleting snapshots or simulators and moving an app to the Trash have not b
 
 ## Version history
 - 1.2.0 (23.12.2026) — new skill `macos-disk-cleanup` for Macs with macOS 15 or newer: `scan.sh`, `cleanup.sh`, their own
-  catalogue and tests. The tests on GitHub now run on Windows and macOS. The Windows skill has not changed.
+  catalogue and tests. On GitHub the macOS tests are started by hand. The Windows skill has not changed.
 - 1.1.1 (20.12.2026) — fixes after a review: `summary.ps1` no longer stops at a Steam game without a name; an uninstaller kept
   in a user profile on another drive is not trusted. The tests run on GitHub after every push.
 - 1.1.0 (15.12.2026) — safety: `cleanup.ps1` cleans only a short list of known places and refuses everything else (personal
