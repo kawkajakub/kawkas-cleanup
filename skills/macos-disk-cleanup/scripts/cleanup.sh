@@ -278,23 +278,23 @@ protected_name() {
     .git|.ssh|.gnupg) REPLY="a protected folder: $1"; return ;;
     *.photoslibrary|*.photolibrary|*.migratedphotolibrary|*.aplibrary) REPLY='a photo library'; return ;;
     *.fcpbundle|*.imovielibrary|*.tvlibrary|*.musiclibrary|*.logicx|*.band) REPLY='a media library or project'; return ;;
-    *.sparsebundle|*.backupbundle) REPLY='a backup'; return ;;
+    *.sparsebundle|*.backupbundle|mobilesync) REPLY='a backup'; return ;;
   esac
   [[ "$kind" == file ]] && return
   case "$name" in
     (.|)(claude|anthropic)*|com.anthropic.*) REPLY='a Claude folder' ;;
     onedrive|onedrive[\ -]*|dropbox|dropbox\ \(*|google\ drive|googledrive-*|icloud\ drive*|nextcloud|'mobile documents'|cloudstorage) REPLY='a folder synchronised with a cloud' ;;
     keychains) REPLY='saved passwords' ;;
-    # Backups of an iPhone are a folder. A plain file of this name is a part of iOS (in the iOS DeviceSupport of Xcode).
-    mobilesync) REPLY='a backup' ;;
   esac
 }
 # The same names for find. Inside node_modules a name like claude-code is a public package, not the user's data.
+# MobileSync is the folder with iPhone backups. Only the program file of iOS with this name (in the iOS DeviceSupport of Xcode) does not count.
 typeset -ga KEEP_EXPR=(
   -flags +dataless -o -iname .git -o -iname .ssh -o -iname .gnupg
   -o -iname '*.photoslibrary' -o -iname '*.photolibrary' -o -iname '*.migratedphotolibrary' -o -iname '*.aplibrary'
   -o -iname '*.fcpbundle' -o -iname '*.imovielibrary' -o -iname '*.tvlibrary' -o -iname '*.musiclibrary' -o -iname '*.logicx' -o -iname '*.band'
-  -o -iname '*.sparsebundle' -o -iname '*.backupbundle' -o ! -type f -iname mobilesync
+  -o -iname '*.sparsebundle' -o -iname '*.backupbundle'
+  -o -iname mobilesync ! '(' -type f -ipath '*/mobilesync.framework/mobilesync' ')'
   -o -type d ! -ipath '*/node_modules/*' '('
     -iname 'claude*' -o -iname '.claude*' -o -iname 'anthropic*' -o -iname '.anthropic*' -o -iname 'com.anthropic.*'
     -o -iname onedrive -o -iname 'onedrive[ -]*' -o -iname dropbox -o -iname 'dropbox (*' -o -iname 'google drive' -o -iname 'googledrive-*'

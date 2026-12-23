@@ -194,7 +194,13 @@ put "$IPHONE/deep/MobileSync/Backup/x"
 refused 'a folder called MobileSync deep inside' "$SUPPORT_FILES" Contents 'contains a backup'
 /bin/mv "$IPHONE/deep/MobileSync" "$OUT/MobileSync"; ln -s "$OUT/MobileSync" "$IPHONE/deep/mobilesync"
 refused 'a link called MobileSync deep inside' "$SUPPORT_FILES" Contents 'contains a backup'
+/bin/rm "$IPHONE/deep/mobilesync"; put "$IPHONE/deep/MobileSync"
+refused 'a file called MobileSync in another folder' "$SUPPORT_FILES" Contents 'contains a backup'
 /bin/mv "$IPHONE/deep" "$ROOT/deep-used"
+put "$IPHONE/MobileSync.framework/MobileSync/Backup/x"
+refused 'a folder called MobileSync in a framework' "$SUPPORT_FILES" Contents 'contains a backup'
+/bin/mv "$IPHONE/MobileSync.framework" "$ROOT/framework-used"
+put "$DL/MobileSync"; refused 'a file called MobileSync in Downloads' "$DL/MobileSync" Whole 'a backup'; /bin/mv "$DL/MobileSync" "$ROOT/mobilesync-used"
 refused 'Logs, Whole' "$LIB/Logs" Whole 'main folder'
 refused 'DerivedData, Whole' "$LIB/Developer/Xcode/DerivedData" Whole 'mode Contents'
 allowed 'the temp folder' "$T" Contents
