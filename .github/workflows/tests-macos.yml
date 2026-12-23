@@ -1,0 +1,30 @@
+name: Tests on macOS
+
+# Only by hand (Actions > Tests on macOS > Run workflow): GitHub often has no free Mac and then cancels the jobs
+# before they start, which would mark every push as failed. Run it before a release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests-macos:
+    name: Script tests on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Download the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the macOS cleanup tests
+        run: /bin/zsh -f tests/test_cleanup_macos.sh
