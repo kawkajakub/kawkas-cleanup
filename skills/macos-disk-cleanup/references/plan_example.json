@@ -1,0 +1,60 @@
+{
+ "_about": "Example plan (macOS). Claude writes a new plan from the report and the user's answers. A path may start with ~ or $HOME. mode: Contents = empty the folder, Whole = delete the file/folder itself. olderThanDays (optional): only items in which everything is older; the temp folder always uses at least 2. The temp folder has a different path on every Mac: copy folders.temp from the report.",
+ "closeApps": [
+  "Google Chrome",
+  "Discord",
+  "Spotify",
+  "Notion"
+ ],
+ "groups": [
+  {
+   "title": "A. Caches and junk (they come back by themselves)",
+   "entries": [
+    { "path": "/private/var/folders/xx/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/T", "mode": "Contents", "olderThanDays": 2 },
+    { "path": "~/Library/Logs", "mode": "Contents", "olderThanDays": 7 },
+    { "path": "~/Library/Caches/Google/Chrome/Default/Cache", "mode": "Contents" },
+    { "path": "~/Library/Caches/Google/Chrome/Default/Code Cache", "mode": "Contents" },
+    { "path": "~/Library/Application Support/Google/Chrome/Default/Service Worker/CacheStorage", "mode": "Contents" },
+    { "path": "~/Library/Application Support/discord/Cache", "mode": "Contents" },
+    { "path": "~/Library/Application Support/Notion/Partitions/notion/Service Worker/CacheStorage", "mode": "Contents" },
+    { "path": "~/Library/Caches/com.spotify.client", "mode": "Contents" },
+    { "path": "~/Library/Application Support/Steam/config/htmlcache", "mode": "Contents" },
+    { "path": "~/Library/Caches/notion-updater", "mode": "Contents" },
+    { "path": "~/Library/Caches/Homebrew", "mode": "Contents" },
+    { "path": "~/.npm/_cacache", "mode": "Contents" }
+   ]
+  },
+  {
+   "title": "B. Installers in Downloads",
+   "entries": [
+    { "path": "~/Downloads/googlechrome.dmg", "mode": "Whole" },
+    { "path": "~/Downloads/Old Tool 2.1.pkg", "mode": "Whole" }
+   ]
+  },
+  {
+   "title": "C. Xcode",
+   "note": "The next build of every project takes longer.",
+   "entries": [
+    { "path": "~/Library/Developer/Xcode/DerivedData", "mode": "Contents" },
+    { "path": "~/Library/Developer/Xcode/iOS DeviceSupport", "mode": "Contents", "olderThanDays": 90 }
+   ]
+  },
+  {
+   "title": "D. Things that cost something to get back",
+   "note": "Spotify downloads offline songs again. AI models are downloaded again (often several GB).",
+   "entries": [
+    { "path": "~/Library/Application Support/Spotify/PersistentCache", "mode": "Contents" },
+    { "path": "~/.cache/huggingface/hub", "mode": "Contents" }
+   ]
+  }
+ ],
+ "dedupeDownloads": true,
+ "system": {
+  "simctlUnavailable": true,
+  "adobeLeftovers": false,
+  "thinLocalSnapshots": false
+ },
+ "uninstallApps": [
+  "Old Tool"
+ ]
+}
