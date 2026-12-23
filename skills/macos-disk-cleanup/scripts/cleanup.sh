@@ -451,9 +451,9 @@ load_running() {
     [[ "$owner" == "$UID" && "$pid" == <-> ]] || continue
     if [[ "$exe" == */*.app/* ]]; then
       name=${${exe%%.app/*}:t}
-      # The program itself, not its helpers. Only these may be closed, and only from Applications.
+      # The program itself, not its helpers (also not an app inside this app). Only these may be closed, and only from Applications.
       main=${exe#*.app/Contents/MacOS/}
-      if [[ "$exe" == (/Applications|$HOME/Applications)/* && "$main" != */* ]]; then copies[$pid]=${(L)name}; parent_of[$pid]=$parent; fi
+      if [[ "$exe" == (/Applications|$HOME/Applications)/* && "$main" != */* && "$exe" == "${exe%%.app/*}.app/Contents/MacOS/$main" ]]; then copies[$pid]=${(L)name}; parent_of[$pid]=$parent; fi
       RUNNING[${(L)name}]+=" $pid"
     fi
     # Steam starts from its own folder, not from Applications.
@@ -842,12 +842,13 @@ run_close_apps() {
   hint "Running: ${(j:, :)names}. Save your work and close these apps first."
   ask 'Tell them to quit now? They may not ask to save: unsaved work can be LOST.' || { log 'SKIPPED: closing apps (the caches of running apps stay)'; return }
   # Ask again who is running: a process number may belong to another program by now.
-  load_running
+  if ! load_running; then log 'FAILED: closing apps - cannot check which programs are running; no app was told to quit'; return; fi
   for name in "$names[@]"; do
     for pid in ${=RUNNING_MAIN[${(L)${name%.app}}]:-}; do (( ${pids[(Ie)$pid]} )) && kill -TERM $pid 2>/dev/null; done
   done
   for (( waited = 0; waited < 10; waited++ )); do
-    zselect -t 100; load_running; still=()
+    zselect -t 100; still=()
+    if ! load_running; then log 'FAILED: closing apps - they were told to quit, but the result could not be checked'; return; fi
     for name in "$names[@]"; do (( ${+RUNNING_MAIN[${(L)${name%.app}}]} )) && still+=("$name"); done
     (( ${#still} )) || break
   done
@@ -964,7 +965,7 @@ adobe_packages() {
     AD_IDS[$one]=$ITEM[id]
     # Anything inside that is new, protected, special, not root's or open to changes by others keeps the package. So does any error.
     out=$(find_tree "$one" '(' "$KEEP_EXPR[@]" -o -newermt "$cutoff" -o -newerBt "$cutoff" -o -newerct "$cutoff" \
-      -o ! -user $ROOT_UID -o ! -type l -perm +022 -o ! -type d ! -type f ! -type l ')' -print -quit 2>&1); rc=$?
+      -o ! -user $ROOT_UID -o ! -type l -perm +022 -o -acl -o ! -type d ! -type f ! -type l ')' -print -quit 2>&1); rc=$?
     (( rc == 0 )) && [[ -z "$out" ]] || continue
     AD_ITEMS+=("$one"); (( AD_KEPT-- ))
   done
@@ -1131,6 +1132,7 @@ main() {
   free_start=$(free_kb); format_gb $free_start; gb_start=$REPLY
   log "===== Cleanup start. Free on this Mac: $gb_start GB ====="
   trap 'log "STOPPED by the user (Ctrl+C)"; [[ "$PASSWORD_USED" == 1 ]] && drop_password; exit 130' INT
+  trap 'log "STOPPED: the window was closed or the script was ended"; [[ "$PASSWORD_USED" == 1 ]] && drop_password; exit 143' HUP TERM
 
   for line in "$PLAN[@]"; do
     field=("${(@ps:$SEP:)line}")

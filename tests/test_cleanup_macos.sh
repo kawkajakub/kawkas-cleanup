@@ -494,6 +494,24 @@ check 'only the copy of node runs: it stays' kill -0 $RENDER
 put "$CACHES/Google/Chrome/Default/Cache/x"
 group 'Group A' '' "$(line_of "$CACHES/Google/Chrome/Default/Cache" Contents)"
 check 'the cache stays while the copy of node runs' test -f "$CACHES/Google/Chrome/Default/Cache/x"
+# An app inside an app (a login item, the alerts helper of Chrome) is not the app the user opened.
+real_list() { print -r -- "800 1 $UID /Applications/Foo.app/Contents/Library/LoginItems/Foo Helper.app/Contents/MacOS/Foo Helper" }
+functions -c list_processes chrome_processes; functions -c real_list list_processes
+load_running; same 'a helper app inside an app cannot be closed' "${RUNNING_MAIN[foo]:-none}" none
+check 'a helper app inside an app counts as running' test -n "${RUNNING[foo]:-}"
+functions -c chrome_processes list_processes
+# When the list of programs fails after the question, nothing is called closed.
+/bin/sleep 300 & MINE=$!
+LISTS=0 LISTS_OK=1
+load_running() { (( ++LISTS > LISTS_OK )) && { RUNNING=(); RUNNING_MAIN=(); return 1 }; real_load_running }
+: > "$LOG_FILE"; ANSWER=0; run_close_apps 'Google Chrome' > "$ROOT/screen.txt" 2>&1
+check 'programs unknown after the question: no signal' kill -0 $MINE
+check 'programs unknown after the question: said in the log' logged 'no app was told to quit'
+LISTS=0 LISTS_OK=2; : > "$LOG_FILE"; run_close_apps 'Google Chrome' > "$ROOT/screen.txt" 2>&1
+check 'programs unknown after the signal: said in the log' logged 'the result could not be checked'
+check 'programs unknown after the signal: not called closed' test -z "$(/usr/bin/grep 'Closed:' "$LOG_FILE")"
+kill $MINE 2>/dev/null
+load_running() { real_load_running }
 kill $RENDER
 
 # --- old Adobe packages: a made-up folder, no sudo. This user plays root. ---
@@ -533,10 +551,11 @@ u 7; print x > "$REPLY"
 u 8; put "$REPLY/x"; STRANGER=88888888-
 u 9; put "$REPLY/closed/x"; /bin/chmod 000 "$REPLY/closed"
 u C; put "$REPLY/x"; /bin/chmod +a 'everyone allow write' "$REPLY"
+u D; put "$REPLY/inner/x"; /bin/chmod +a 'everyone allow add_file,delete_child' "$REPLY/inner"
 put "$A/not a uuid/x" "$A/AAAAAAAA-0000-4000-8000-00000000000/x" "$A/${OLD:t}.bak/x"
 adobe_folder_problem; same 'Adobe: a good folder is accepted' "$REPLY" ''
 adobe_packages; same 'Adobe: only old, clean packages with a UUID name' "${(j: :)${(@o)AD_ITEMS:t}}" "${OLD:t} ${OLD2:t}"
-same 'Adobe: the others are counted' $AD_KEPT 13
+same 'Adobe: the others are counted' $AD_KEPT 14
 real_adobe_packages $EPOCHSECONDS; same 'Adobe: nothing is old today' ${#AD_ITEMS} 0
 ROOT_UID=12345; adobe_packages; same 'Adobe: files inside with another owner' ${#AD_ITEMS} 0; ROOT_UID=$UID
 /bin/chmod 755 "$A/99999999-0000-4000-8000-000000000000/closed"; /bin/mv "$A/99999999-0000-4000-8000-000000000000" "$ROOT/was-closed"

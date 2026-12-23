@@ -59,13 +59,13 @@ On a Mac:
 
 - **Refused:** Documents, Desktop, Pictures, Movies, Music, iCloud Drive, Dropbox and other cloud folders, Mail, Messages,
   Keychains, projects with a `.git` folder, Laravel Herd, Claude's folders, other users, system folders and other disks.
-- **When a check fails, the files stay.** This also goes for files that are open in a program and for the caches of apps
-  that are running.
+- **When a check fails, the files stay.** Files that are open in a program and the caches of running apps stay too. Command-line
+  tools such as npm or Homebrew are not checked as apps; only the files they have open are kept.
 - **No `sudo` at the start.** Two optional steps ask for your password after your yes: Time Machine snapshots and old Adobe
   installation packages (only those older than 30 days).
 - **Uninstalled apps go to the Trash.** Everything else is deleted permanently, as on Windows.
-- **Closing apps** affects only what you opened yourself. A Chrome started by another program, such as a video render, is
-  left running.
+- **Closing apps:** a Chrome that is still attached to the program that started it, such as a video render, is left running.
+  If that program has already ended, its Chrome looks like yours, so finish renders first.
 
 ## How a cleanup goes
 
