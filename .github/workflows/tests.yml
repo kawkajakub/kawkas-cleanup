@@ -38,8 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Intel machines: GitHub had no free arm64 Macs, so those jobs were cancelled before they started.
-        os: [macos-15-intel, macos-26-intel]
+        os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
