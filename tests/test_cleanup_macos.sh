@@ -186,6 +186,15 @@ for p in 'Library/Caches/Google/Chrome/Default/Cache' 'Library/Application Suppo
   Library/Caches/Homebrew Library/Caches/ms-playwright Library/Logs/DiagnosticReports Library/Logs .npm/_cacache .cache/puppeteer .cache/huggingface/hub .gradle/caches \
   Library/Developer/Xcode/DerivedData 'Library/Developer/Xcode/iOS DeviceSupport' Library/Developer/CoreSimulator/Caches Library/Caches/com.apple.dt.Xcode \
   'Library/Application Support/Adobe/Common/Media Cache Files'; do allowed "~/$p" "$HOME/$p" Contents; done
+# iOS has a program file called MobileSync. The folder of that name holds the backups of an iPhone.
+SUPPORT_FILES="$LIB/Developer/Xcode/iOS DeviceSupport" IPHONE="$LIB/Developer/Xcode/iOS DeviceSupport/iPhone15,5 27.3 (24C69)"
+put "$IPHONE/Symbols/PrivateFrameworks/MobileSync.framework/MobileSync" "$IPHONE/Info.plist"
+allowed 'iPhone files of Xcode with a file called MobileSync' "$SUPPORT_FILES" Contents
+put "$IPHONE/deep/MobileSync/Backup/x"
+refused 'a folder called MobileSync deep inside' "$SUPPORT_FILES" Contents 'contains a backup'
+/bin/mv "$IPHONE/deep/MobileSync" "$OUT/MobileSync"; ln -s "$OUT/MobileSync" "$IPHONE/deep/mobilesync"
+refused 'a link called MobileSync deep inside' "$SUPPORT_FILES" Contents 'contains a backup'
+/bin/mv "$IPHONE/deep" "$ROOT/deep-used"
 refused 'Logs, Whole' "$LIB/Logs" Whole 'main folder'
 refused 'DerivedData, Whole' "$LIB/Developer/Xcode/DerivedData" Whole 'mode Contents'
 allowed 'the temp folder' "$T" Contents
@@ -513,6 +522,16 @@ check 'programs unknown after the signal: not called closed' test -z "$(/usr/bin
 kill $MINE 2>/dev/null
 load_running() { real_load_running }
 kill $RENDER
+
+# --- the iPhone files of Xcode are really removed, but not while Xcode runs ---
+list_processes() { print -r -- "  900     1 $UID /Applications/Xcode.app/Contents/MacOS/Xcode" }
+group 'Group C' '' "$(line_of "$SUPPORT_FILES" Contents)"
+check 'iPhone files of Xcode stay while Xcode runs' test -f "$IPHONE/Info.plist"
+list_processes() { print -r -- "  901     1 $UID /System/Library/CoreServices/Finder.app/Contents/MacOS/Finder" }
+group 'Group C' '' "$(line_of "$SUPPORT_FILES" Contents)"
+check 'iPhone files of Xcode are removed' gone "$IPHONE"
+check 'the folder for iPhone files stays' test -d "$SUPPORT_FILES"
+check 'the backup outside stays' test -f "$OUT/MobileSync/Backup/x"
 
 # --- old Adobe packages: a made-up folder, no sudo. This user plays root. ---
 same 'the place is fixed in the script' "$ADOBE_DIR" /System/Volumes/Data/.adobeTemp
